@@ -31,7 +31,7 @@ export class App {
     root.innerHTML = `
       <div class="display">
         <div class="status"><span class="title"></span><span class="ind"></span>
-          <button class="kbtoggle" type="button" aria-label="Show or hide the keypad">⌨</button></div>
+          <button class="kbtoggle" type="button" aria-label="Collapse the keypad to its top row" aria-pressed="false">⌨</button></div>
         <div class="host"></div>
         <div class="menu" hidden></div>
         <div class="toast" hidden></div>
@@ -42,7 +42,18 @@ export class App {
     this.keypad = root.querySelector(".keypad")!;
     this.menuEl = root.querySelector(".menu")!;
     this.toastEl = root.querySelector(".toast")!;
-    root.querySelector(".kbtoggle")!.addEventListener("click", () => { root.classList.toggle("kb-hidden"); window.dispatchEvent(new Event("resize")); });
+    // ⌨ collapses the keypad to its top row (Y= WINDOW ZOOM TRACE GRAPH) for a near full-screen display
+    const tog = root.querySelector(".kbtoggle") as HTMLElement;
+    const setCompact = (on: boolean) => {
+      root.classList.toggle("kb-compact", on); tog.setAttribute("aria-pressed", String(on));
+      tog.setAttribute("aria-label", on ? "Show the whole keypad" : "Collapse the keypad to its top row");
+      if (!on) { this.second = false; this.alpha = false; this.alock = false; this.renderMods(); }
+      try { localStorage.setItem("bp83-compact", on ? "1" : "0"); } catch {}
+      window.dispatchEvent(new Event("resize"));
+    };
+    let saved = false; try { saved = localStorage.getItem("bp83-compact") === "1"; } catch {}
+    setCompact(saved);
+    tog.addEventListener("click", () => setCompact(!root.classList.contains("kb-compact")));
     this.buildKeypad();
     this.menuEl.addEventListener("click", e => {
       const tabB = (e.target as HTMLElement).closest("[data-tab]") as HTMLElement | null;
@@ -85,10 +96,10 @@ export class App {
       const b = (e.target as HTMLElement).closest("[data-key]") as HTMLElement | null; if (!b) return;
       e.preventDefault();
       const id = b.dataset.key!;
-      b.classList.add("down");
+      b.classList.add("pressed");
       this.press(id);
       if (["UP", "DOWN", "LEFT", "RIGHT", "DEL"].includes(id)) rep = setTimeout(() => { rep = setInterval(() => this.press(id), 70); }, 380);
-      const up = () => { b.classList.remove("down"); stop(); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
+      const up = () => { b.classList.remove("pressed"); stop(); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
       window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
     });
     this.keypad.addEventListener("contextmenu", e => e.preventDefault());
