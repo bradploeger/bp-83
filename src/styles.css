@@ -33,6 +33,8 @@ button { font: inherit; color: inherit; }
 .display { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--paper); border-bottom: 1px solid var(--rule); }
 .status { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 14px; background: var(--panel); border-bottom: 1px solid var(--rule); font-size: 12.5px; min-height: 34px; }
 .status .title { font-weight: 600; letter-spacing: .01em; }
+.homelink { color: var(--muted); text-decoration: none; font-size: 16px; margin-left: -4px; padding: 0 4px; }
+.homelink:hover { color: var(--accent); }
 .status .ind { margin-left: auto; display: flex; gap: 6px; align-items: center; color: var(--muted); font: 600 11px var(--font-ui); letter-spacing: .06em; }
 .status .ind b { padding: 2px 6px; border-radius: 4px; color: #fff; font-weight: 600; }
 .status .i2 { background: var(--k-second); } .status .ia { background: var(--k-alpha); }

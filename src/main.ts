@@ -31,6 +31,10 @@ const cat = new Catalog(app, WORDS_FOR_CATALOG);
 [home, graph, yeq, table, lists, mats, cat, modeScreen(app), windowScreen(app), tblsetScreen(app), formatScreen(app), tvmScreen(app), solverScreen(app)].forEach(s => app.add(s));
 installMenus(app, graph, mats, cat);
 app.open("home");
+// on the toolbox website (not in the phone app) give a way back to the home page
+if (!(window as any).Capacitor?.isNativePlatform?.() && location.pathname.includes("/tools/")) {
+  document.querySelector(".status")!.insertAdjacentHTML("afterbegin", `<a class="homelink" href="/" aria-label="Back to Brad's Toolbox" title="Brad's Toolbox">←</a>`);
+}
 if (first) app.toast("Welcome to BP-83. Press GRAPH to see the starter graphs, or Y= to edit them.", 4500);
 
 // native niceties when running inside the Capacitor shell
