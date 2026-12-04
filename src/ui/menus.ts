@@ -48,7 +48,10 @@ export function installMenus(app: App, g: Graph, me: MatrixEditor, cat: Catalog)
     { title: "CALC", items: [I("1-Var Stats", "1-Var Stats "), I("2-Var Stats", "2-Var Stats "), ...REGS.map(r => I(r, r + " "))] },
     { title: "TESTS", items: TEST_NAMES.map(n => R(n === "ANOVA(" ? "ANOVA(" : n, () => openTest(n))) },
   ]);
-  H.set("DISTR", () => [{ title: "DISTR", items: ["normalpdf(", "normalcdf(", "invNorm(", "invT(", "tpdf(", "tcdf(", "χ²pdf(", "χ²cdf(", "Fpdf(", "Fcdf(", "binompdf(", "binomcdf(", "poissonpdf(", "poissoncdf(", "geometpdf(", "geometcdf("].map(x => I(x)) }]);
+  H.set("DISTR", () => [
+    { title: "DISTR", items: ["normalpdf(", "normalcdf(", "invNorm(", "invT(", "tpdf(", "tcdf(", "χ²pdf(", "χ²cdf(", "Fpdf(", "Fcdf(", "binompdf(", "binomcdf(", "poissonpdf(", "poissoncdf(", "geometpdf(", "geometcdf("].map(x => I(x)) },
+    { title: "DRAW", items: [I("ShadeNorm(", "ShadeNorm(", "lower,upper[,μ,σ]"), I("Shade_t(", "Shade_t(", "lower,upper,df"), I("Shadeχ²(", "Shadeχ²(", "lower,upper,df"), I("ShadeF(", "ShadeF(", "lower,upper,n,d")] },
+  ]);
   const v = (label: string, tok: Tok) => { const sc: any = { ...S.statv }; const val = { "x̄": sc.xbar, "Sx": sc.Sx, "σx": sc.sigmax, "ȳ": sc.ybar, "Sy": sc.Sy, "σy": sc.sigmay, "n": sc.statn, "Σx": sc.sumx, "Σx²": sc.sumx2, "Σy": sc.sumy, "Σy²": sc.sumy2, "Σxy": sc.sumxy } as any; const x = val[label] ?? sc[{ regA: "rega", regB: "regb", regC: "regc", regD: "regd", regE: "rege", regR: "regr", regR2: "regr2" }[tok as string] ?? tok]; return I(label, tok, typeof x === "number" ? fmtReal(x) : ""); };
   H.set("VARS", () => [
     { title: "VARS", items: [
@@ -98,7 +101,25 @@ export function installMenus(app: App, g: Graph, me: MatrixEditor, cat: Catalog)
     I("ClrAllLists"),
     { label: "Reset…", sub: () => [{ title: "RESET", items: [R("No", () => {}), R("Reset all memory", () => resetState(), "clears variables, lists, Y= and settings")] }] },
   ] }]);
-  H.set("DRAW", () => [{ title: "DRAW", items: [R("Not in this version yet", () => app.toast("DRAW commands are planned for a later version."))] }]);
+  // DRAW: on the graph screen the drawing items become touch tools; anywhere else they paste the command
+  const onGraph = () => app.cur === g;
+  const paste = (t: Tok) => app.insertTo(onGraph() ? app.screens.get("home")! : app.cur, [t]);
+  const D = (label: string, tok: Tok, tool: any, hint: string) => R(label, () => (onGraph() && tool ? g.startTool(tool) : paste(tok)), hint);
+  H.set("DRAW", () => [
+    { title: "DRAW", items: [
+      R("ClrDraw", () => { if (onGraph()) { S.draw = []; app.save(); g.draw(); app.toast("Drawings cleared."); } else paste("ClrDraw"); }, "erase all drawings"),
+      D("Line(", "Line(", "line", "X1,Y1,X2,Y2"), D("Horizontal", "Horizontal ", "hline", "Y"), D("Vertical", "Vertical ", "vline", "X"),
+      R("Tangent(", () => (onGraph() ? g.startCalc("tan") : paste("Tangent(")), "expression,X"),
+      D("DrawF", "DrawF ", null, "expression"), D("Shade(", "Shade(", null, "lower,upper[,Xl,Xr]"), D("DrawInv", "DrawInv ", null, "expression"),
+      D("Circle(", "Circle(", "circle", "X,Y,r"), D("Text(", "Text(", "text", "row,col,value"), R("Pen", () => g.startTool("pen"), "draw by hand"),
+    ] },
+    { title: "POINTS", items: [
+      D("Pt-On(", "Pt-On(", "pt-on", "X,Y[,mark]"), D("Pt-Off(", "Pt-Off(", "pt-off", "X,Y[,mark]"), D("Pt-Change(", "Pt-Change(", "pt-change", "X,Y"),
+      D("Pxl-On(", "Pxl-On(", "pxl-on", "row,col"), D("Pxl-Off(", "Pxl-Off(", "pxl-off", "row,col"), D("Pxl-Change(", "Pxl-Change(", "pxl-change", "row,col"),
+      D("pxl-Test(", "pxl-Test(", null, "row 0–62, col 0–94"),
+    ] },
+    { title: "STO", items: [D("StorePic", "StorePic ", null, "0–9"), D("RecallPic", "RecallPic ", null, "0–9"), D("StoreGDB", "StoreGDB ", null, "0–9"), D("RecallGDB", "RecallGDB ", null, "0–9")] },
+  ]);
   H.set("PRGM", () => [{ title: "PRGM", items: [R("Programs are coming", () => app.toast("TI-BASIC programs are planned for a later version."))] }]);
 
   // screen shortcuts

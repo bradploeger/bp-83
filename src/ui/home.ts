@@ -59,14 +59,19 @@ export class Home implements Screen {
     let t = this.ed.toks;
     if (!t.length) { const last = [...this.hist].reverse().find(h => h.in.length); if (!last) return; t = last.in; }
     const item: Item = { in: [...t] };
+    let showGraph = false;
     try {
-      const c = runCommand(t, { clearHome: () => { this.hist.length = 0; } });
-      if (c && "lines" in c) item.lines = c.lines.map(([k, v]) => [k, v === "" ? "" : fmtLine(v)]);
-      else if (c && "text" in c) { if (c.text) item.out = [c.text]; else { this.ed.clear(); this.renderHist(); return; } }
-      else {
-        const r = evalToks(t);
-        item.out = r.text ?? fmtValue(r.value, r.display);
+      // statements separated by ':' run in order; the last one is shown
+      const parts: Tok[][] = [[]]; let q = false;
+      for (const x of t) { if (x === "\"") q = !q; if (x === ":" && !q) parts.push([]); else parts[parts.length - 1].push(x); }
+      for (const part of parts.filter(p => p.length)) {
+        delete item.lines; delete item.out;
+        const c = runCommand(part, { clearHome: () => { this.hist.length = 0; } });
+        if (c && "lines" in c) item.lines = c.lines.map(([k, v]) => [k, v === "" ? "" : fmtLine(v)]);
+        else if (c && "text" in c) { if (c.text) item.out = [c.text]; if ((c as any).graph) showGraph = true; }
+        else { const r = evalToks(part); item.out = r.text ?? fmtValue(r.value, r.display); }
       }
+      if (!item.out && !item.lines) { this.ed.clear(); this.renderHist(); return; }
       this.ed.clear();
       clearCompileCache();
     } catch (e: any) {
@@ -76,6 +81,7 @@ export class Home implements Screen {
     this.hist.push(item);
     if (this.hist.length > 120) this.hist.splice(0, this.hist.length - 120);
     this.renderHist(); this.app.save();
+    if (showGraph) this.app.open("graph");
   }
   renderHist() {
     this.list.innerHTML = this.hist.map((h, i) => {

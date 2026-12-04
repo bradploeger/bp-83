@@ -43,7 +43,12 @@ export const S = {
   Ans: 0 as any,
   sliders: {} as Record<string, { min: number; max: number }>,
   solverEqn: [] as Tok[],
+  draw: [] as any[],
+  pics: {} as Record<number, any[]>,
+  gdbs: {} as Record<number, any>,
 };
+/** pxl-Test( asks the graph screen; it installs the real test when it starts */
+export const hooks = { pxlTest: (_r: number, _c: number) => 0 };
 
 /* ===================== errors ===================== */
 export class TIError extends Error { constructor(public kind: string, msg?: string) { super(msg || kind); } }
@@ -224,6 +229,11 @@ const fns: Record<string, any> = {
   PtoRx: lift((r: any, t: any) => num(r) * Math.cos(num(toRad(t)))),
   PtoRy: lift((r: any, t: any) => num(r) * Math.sin(num(toRad(t)))),
   not: lift((x: any) => (num(x) === 0 ? 1 : 0)),
+  pxlTest: (r: any, c: any) => {
+    const R = num(r), Cc = num(c);
+    if (R !== Math.floor(R) || Cc !== Math.floor(Cc) || R < 0 || R > 62 || Cc < 0 || Cc > 94) throw err("DOMAIN", "pxl-Test( takes a row 0–62 and a column 0–94.");
+    return hooks.pxlTest(R, Cc);
+  },
   // list functions
   dim: (v: any) => (is2D(v) ? [v.length, v[0].length] : list(v).length),
   cumSum: (v: any) => { if (is2D(v)) return v.map((r: any[], i: number) => r.map((_, j) => v.slice(0, i + 1).reduce((s: number, rr: any[]) => s + rr[j], 0))); let s = 0; return list(v).map(x => (s += x)); },

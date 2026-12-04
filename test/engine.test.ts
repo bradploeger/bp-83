@@ -109,5 +109,7 @@ S.win.nMin = 1; S.seq.u = { toks: tokenize("u(n-1)*2"), init: tokenize("3"), on:
 eq("u(4)", "24");
 S.seq.u = { toks: tokenize("u(n-1)+u(n-2)"), init: tokenize("{1,1}"), on: true } as any;
 eq("u(10)", "55");
+// strings keep their spaces and letter case
+{ const t = tokenize('Text(2,3,"Hi there")'); const ok = t.join("|") === 'Text(|2|,|3|,|"|H|i| |t|h|e|r|e|"|)'; if (!ok) fails++; console.log(`${ok ? "ok  " : "FAIL"} tokenize keeps spaces inside quotes -> ${t.join("|")}`); }
 console.log(fails ? `${fails} FAILED` : "all passed");
 if (fails) process.exit(1);

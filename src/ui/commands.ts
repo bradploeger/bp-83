@@ -1,16 +1,19 @@
 // Home-screen commands pasted from menus, e.g. "1-Var Stats L₁" or "LinReg(ax+b) L₁,L₂,Y₁".
 import { Tok, tokenize, YVARS, label } from "../engine/tokens";
 import { S, evalToks, list, fmtReal, TIError, clearCompileCache } from "../engine/calc";
+import { DRAW_CMDS, runDraw } from "../graph/draw";
 import { oneVar, twoVar, oneVarLines, twoVarLines, regress, RegKind } from "../engine/stats";
 
 export const REGS: RegKind[] = ["Med-Med", "LinReg(ax+b)", "QuadReg", "CubicReg", "QuartReg", "LinReg(a+bx)", "LnReg", "ExpReg", "PwrReg", "Logistic", "SinReg"];
-export const COMMANDS = ["1-Var Stats ", "2-Var Stats ", ...REGS.map(r => r + " "), "ClrList ", "SetUpEditor", "ClrHome", "ClrAllLists", "FnOn ", "FnOff ", "PlotsOn ", "PlotsOff "];
+export const COMMANDS = [...DRAW_CMDS, "1-Var Stats ", "2-Var Stats ", ...REGS.map(r => r + " "), "ClrList ", "SetUpEditor", "ClrHome", "ClrAllLists", "FnOn ", "FnOff ", "PlotsOn ", "PlotsOff "];
 
-export type CmdOut = { lines: [string, any][] } | { text: string } | null;
+export type CmdOut = { lines: [string, any][] } | { text: string; graph?: boolean } | null;
 
 function splitArgs(t: Tok[]): Tok[][] {
-  const out: Tok[][] = [[]]; let d = 0;
+  const out: Tok[][] = [[]]; let d = 0, q = false;
   for (const x of t) {
+    if (x === "\"") { q = !q; out[out.length - 1].push(x); continue; }
+    if (q) { out[out.length - 1].push(x); continue; }
     if (x.endsWith("(") || x === "{" || x === "[") d++;
     if (x === ")" || x === "}" || x === "]") d--;
     if (x === "," && d === 0) out.push([]); else out[out.length - 1].push(x);
@@ -22,8 +25,15 @@ const val = (t: Tok[]) => evalToks(t).value;
 export function runCommand(toks: Tok[], ctx: { clearHome: () => void }): CmdOut {
   const c = toks[0];
   if (!COMMANDS.includes(c)) return null;
-  const args = splitArgs(toks.slice(1));
+  let rest = toks.slice(1);
+  // "Line(1,2,3,4)": drop the ) that closes the command itself
+  if (c.endsWith("(") && rest.length && rest[rest.length - 1] === ")") {
+    let d = 0, q = false; for (const x of rest) { if (x === "\"") q = !q; else if (!q) { if (x.endsWith("(") || x === "{" || x === "[") d++; if (x === ")" || x === "}" || x === "]") d--; } }
+    if (d < 0) rest = rest.slice(0, -1);
+  }
+  const args = splitArgs(rest);
   const name = c.trim();
+  if (DRAW_CMDS.includes(c)) { const show = runDraw(c.endsWith("(") ? c : name, args); return { text: "Done", graph: show }; }
   const statArgs = (need: number) => {
     let a = [...args];
     let yv: string | null = null;

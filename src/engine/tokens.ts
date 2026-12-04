@@ -33,7 +33,7 @@ const MJS: Record<string, string> = {
   tvmN: "tvmN", tvmI: "tvmI", tvmPV: "tvmPV", tvmPMT: "tvmPMT", tvmFV: "tvmFV", tvmPY: "tvmPY", tvmCY: "tvmCY",
   "θmin": "thetamin", "θmax": "thetamax", "θstep": "thetastep", "ΔTbl": "dTbl",
   "u(nMin)": "unMin", "v(nMin)": "vnMin", "w(nMin)": "wnMin",
-  "(mod ": "(mod ", "tvm_I%": "tvm_I", "SortA(": "SortA(", "SortD(": "SortD(",
+  "(mod ": "(mod ", "pxl-Test(": "pxlTest(", "tvm_I%": "tvm_I", "SortA(": "SortA(", "SortD(": "SortD(",
 };
 for (let i = 1; i <= 6; i++) { MJS[`L${sub(i)}`] = `L${i}`; MJS[`r${sub(i)}`] = `r${i}`; MJS[`X${sub(i)}ᴛ`] = `X${i}T`; MJS[`Y${sub(i)}ᴛ`] = `Y${i}T`; }
 for (let i = 0; i <= 9; i++) MJS[`Y${sub(i)}`] = `Y${i}`;
@@ -60,6 +60,9 @@ export const WORDS: string[] = [
   "nMin", "nMax", "PlotStart", "PlotStep", "TblStart", "ΔTbl", "u(nMin)", "v(nMin)", "w(nMin)",
   "x̄", "ȳ", "Σx", "Σx²", "Σy", "Σy²", "Σxy", "Sx", "Sy", "σx", "σy", "minX", "maxX", "minY", "maxY", "Q1", "Med", "Q3",
   "RegEQ", "e", "i", "n", "u", "v", "w",
+  "ClrDraw", "Line(", "Horizontal ", "Vertical ", "Tangent(", "DrawF ", "Shade(", "DrawInv ", "Circle(", "Text(",
+  "Pt-On(", "Pt-Off(", "Pt-Change(", "Pxl-On(", "Pxl-Off(", "Pxl-Change(", "pxl-Test(", "StorePic ", "RecallPic ", "StoreGDB ", "RecallGDB ",
+  "ShadeNorm(", "Shade_t(", "Shadeχ²(", "ShadeF(",
 ];
 for (let i = 1; i <= 6; i++) WORDS.push(`L${sub(i)}`, `r${sub(i)}`, `X${sub(i)}ᴛ`, `Y${sub(i)}ᴛ`);
 for (let i = 0; i <= 9; i++) WORDS.push(`Y${sub(i)}`);
@@ -104,8 +107,12 @@ export function mjs(t: Tok): string {
 export function tokenize(src: string): Tok[] {
   const out: Tok[] = [];
   let i = 0;
+  let quoted = false;
   while (i < src.length) {
     const ch = src[i];
+    // inside "..." every character is kept as typed, spaces included
+    if (ch === "\"") { quoted = !quoted; out.push(ch); i++; continue; }
+    if (quoted) { out.push(ch); i++; continue; }
     if (ch === " ") {
       // spaces only matter inside " and ", " nCr " etc.; try a spaced word first
       let hit = "";

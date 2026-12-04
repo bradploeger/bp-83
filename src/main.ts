@@ -55,4 +55,4 @@ if (first) app.toast("Welcome to BP-83. Press GRAPH to see the starter graphs, o
   } catch {}
   try { const { StatusBar, Style } = await import("@capacitor/status-bar"); const dark = matchMedia("(prefers-color-scheme: dark)").matches; StatusBar.setStyle({ style: dark ? Style.Dark : Style.Light }).catch(() => {}); } catch {}
 })();
-(window as any).bp83 = { app, S };
+(window as any).bp83 = { app, S, tokenize };

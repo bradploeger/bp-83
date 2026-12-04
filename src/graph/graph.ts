@@ -3,6 +3,9 @@
 import { App, Screen } from "../ui/app";
 import { Action } from "../ui/keys";
 import { LineEditor, esc } from "../ui/editor";
+import { strText, renderDraw, addOp, isPtOn, isPxlOn, canvasToPixel, pixelToCanvas, PX_COLS, PX_ROWS } from "./draw";
+import { hooks } from "../engine/calc";
+import { label as tokLabel } from "../engine/tokens";
 import { S, scope, run, compileGraph, num, fmtReal, integrate, minimize, solveRoot, seqValue, seqReset, evalToks, list, defaultWindow } from "../engine/calc";
 import { Tok, sub } from "../engine/tokens";
 import { D, oneVar } from "../engine/stats";
@@ -13,7 +16,9 @@ const css = (n: string) => getComputedStyle(document.documentElement).getPropert
 type G = { label: string; color: string; kind: "explicit" | "implicit" | "modular" | "par" | "pol" | "seq"; f?: (x: number) => number;
   F?: (x: number, y: number) => number; X?: (t: number) => number; Y?: (t: number) => number; c?: any; key: string; idx: number };
 
-type Calc = { kind: "value" | "zero" | "min" | "max" | "inter" | "dydx" | "int"; step: number; a?: number; b?: number; g1?: number; g2?: number };
+type ToolKind = "line" | "hline" | "vline" | "circle" | "text" | "pen" | "pt-on" | "pt-off" | "pt-change" | "pxl-on" | "pxl-off" | "pxl-change";
+type Tool = { kind: ToolKind; p1?: [number, number]; placedNow?: boolean; preview?: [number, number]; stroke?: number[]; textAt?: [number, number]; lastPx?: [number, number] };
+type Calc = { kind: "value" | "zero" | "min" | "max" | "inter" | "dydx" | "int" | "tan"; step: number; a?: number; b?: number; g1?: number; g2?: number };
 
 export class Graph implements Screen {
   id = "graph"; title = "Graph"; el = document.createElement("div");
@@ -24,6 +29,7 @@ export class Graph implements Screen {
   hover: { x: number; y: number } | null = null;
   trace: { k: number; v: number } | null = null; // v = x (func), t (par), θ (pol), n (seq)
   calc: Calc | null = null;
+  tool: Tool | null = null;
   result: { label: string; x: number; y: number } | null = null;
   shade: { k: number; a: number; b: number } | null = null;
   zbox = false; box: { x0: number; y0: number; x1: number; y1: number } | null = null;
@@ -69,7 +75,13 @@ export class Graph implements Screen {
       const z = ((e.target as HTMLElement).closest("[data-z]") as HTMLElement | null)?.dataset.z; if (!z) return;
       if (z === "std") this.zStandard(); else this.zoomAt(z === "in" ? 1.5 : 1 / 1.5);
     });
-    this.prompt.addEventListener("click", e => { if ((e.target as HTMLElement).closest(".pok")) this.calcEnter(); if ((e.target as HTMLElement).closest(".pcancel")) this.endCalc(); });
+    this.prompt.addEventListener("click", e => {
+      const t = e.target as HTMLElement;
+      if (t.closest(".pok")) { if (this.xEd) this.xEnter(); else this.calcEnter(); }
+      if (t.closest(".pcancel") || t.closest(".pdone")) { this.endTool(); this.endCalc(); }
+      if (t.closest(".pundo")) { S.draw.pop(); this.app.save(); this.draw(); }
+    });
+    hooks.pxlTest = (r, c) => this.pxlTest(r, c);
     this.bindPointer();
     new ResizeObserver(() => this.resize()).observe(this.el);
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => this.draw());
@@ -78,9 +90,10 @@ export class Graph implements Screen {
 
   /* ---------- screen API ---------- */
   show() { this.title = "Graph"; this.prepare(); this.resize(); this.syncChips(); }
-  hide() { this.endCalc(false); this.zbox = false; this.box = null; }
+  hide() { this.endTool(false); this.endCalc(false); this.zbox = false; this.box = null; }
   insert(t: Tok[]) {
     if (this.xEd) { this.xEd.insert(t); return; }
+    if (this.tool) return;
     // typing a number while tracing asks for X= (like the TI-83)
     if ((this.trace || (this.calc && this.calc.kind !== "value")) && t.length === 1 && /^[0-9.]$|^neg$/.test(t[0])) { this.askX(t); return; }
     this.app.open("home"); (this.app.cur as any).insert(t);
@@ -91,7 +104,7 @@ export class Graph implements Screen {
       switch (a.cmd) {
         case "ENTER": return this.xEnter(), true;
         case "DEL": this.xEd.backspace(); return true;
-        case "CLEAR": this.closeX(); return true;
+        case "CLEAR": if (this.tool) { this.xEd = null; this.showToolPrompt(); } else this.closeX(); return true;
         case "LEFT": this.xEd.left(); return true;
         case "RIGHT": this.xEd.right(); return true;
         case "XTθn": return true;
@@ -102,8 +115,8 @@ export class Graph implements Screen {
       case "TRACE": this.startTrace(); return true;
       case "LEFT": case "RIGHT": this.step(a.cmd === "LEFT" ? -1 : 1); return true;
       case "UP": case "DOWN": this.cycle(a.cmd === "UP" ? -1 : 1); return true;
-      case "ENTER": if (this.calc) this.calcEnter(); else if (this.trace) this.recenter(); return true;
-      case "CLEAR": if (this.calc) this.endCalc(); else if (this.trace || this.hover || this.result || this.shade) { this.trace = null; this.hover = null; this.result = null; this.shade = null; this.draw(); } else this.app.quit(); return true;
+      case "ENTER": if (this.tool) return true; if (this.calc) this.calcEnter(); else if (this.trace) this.recenter(); return true;
+      case "CLEAR": if (this.tool) { this.endTool(); return true; } if (this.calc) this.endCalc(); else if (this.trace || this.hover || this.result || this.shade) { this.trace = null; this.hover = null; this.result = null; this.shade = null; this.draw(); } else this.app.quit(); return true;
       case "DEL": return true;
     }
     return false;
@@ -549,6 +562,12 @@ export class Graph implements Screen {
       ctx.lineWidth = 2.25;
     }
 
+    // chips sit over the TI's top pixel rows: step aside while those rows are drawn on or a DRAW tool is in use
+    this.chips.classList.toggle("off", !!this.tool || S.draw.some(o => o.k === "text" || o.k === "pxl" || o.k === "dist"));
+    // DRAW layer, then the preview of the tool in use
+    renderDraw(ctx, this, { ink: col.ink, paper: col.paper, accent: css("--accent") }, mathFont);
+    this.renderToolPreview(ctx);
+
     // roots & intersections (Plotline)
     const ex = this.graphs.filter(g => g.kind === "explicit"), imp = this.graphs.filter(g => g.kind === "implicit");
     const markers: any[] = [];
@@ -760,10 +779,12 @@ export class Graph implements Screen {
   }
   closeX() { this.xEd = null; if (this.calc) this.showCalcPrompt(); else this.prompt.hidden = true; }
   xEnter() {
+    if (this.tool?.kind === "text" && this.textCommit) { this.textCommit(); return; }
     let v: number;
     try { v = num(evalToks(this.xEd!.toks).value); } catch { this.app.toast("ERR:SYNTAX — enter a number."); return; }
     this.xEd = null;
     if (this.calc?.kind === "value") { this.finishValue(v); return; }
+    if (this.tool) return;
     if (!this.trace) this.startTrace();
     if (!this.trace) return;
     const w = S.win, g = this.traceables()[this.trace.k];
@@ -787,9 +808,9 @@ export class Graph implements Screen {
     const c = this.calc!;
     const P: Record<string, string[]> = {
       zero: ["Left Bound?", "Right Bound?", "Guess?"], min: ["Left Bound?", "Right Bound?", "Guess?"], max: ["Left Bound?", "Right Bound?", "Guess?"],
-      inter: ["First curve?", "Second curve?", "Guess?"], dydx: ["Move to a point"], int: ["Lower Limit?", "Upper Limit?"], value: ["X="],
+      inter: ["First curve?", "Second curve?", "Guess?"], dydx: ["Move to a point"], tan: ["Move to a point, then Enter"], int: ["Lower Limit?", "Upper Limit?"], value: ["X="],
     };
-    const names: Record<string, string> = { zero: "zero", min: "minimum", max: "maximum", inter: "intersect", dydx: "dy/dx", int: "∫f(x)dx", value: "value" };
+    const names: Record<string, string> = { zero: "zero", min: "minimum", max: "maximum", inter: "intersect", dydx: "dy/dx", int: "∫f(x)dx", value: "value", tan: "Tangent" };
     return `<b>${names[c.kind]}</b> · ${P[c.kind][c.step]}`;
   }
   showCalcPrompt() {
@@ -830,6 +851,12 @@ export class Graph implements Screen {
           try { r = solveRoot(d, x, w.Xmin - (w.Xmax - w.Xmin), w.Xmax + (w.Xmax - w.Xmin)); } catch { this.app.toast("ERR:NO SIGN CHNG — the curves don't cross near the guess."); this.endCalc(); return; }
           this.trace.k = c.g1!; this.finishPoint("Intersection", r, f1(r)); return;
         }
+      case "tan": {
+        const h = 1e-3, m = (f(x + h) - f(x - h)) / (2 * h), y = f(x);
+        if (!isFinite(m) || !isFinite(y)) { this.app.toast("ERR:DOMAIN — no tangent there."); return; }
+        addOp({ k: "tangent", x, y, m }); this.app.save();
+        this.result = { label: `dy/dx=${fmtReal(m)}`, x, y }; this.endCalc(); return;
+      }
       case "dydx": {
         const h = 1e-3, dv = (f(x + h) - f(x - h)) / (2 * h);
         S.Ans = dv; this.result = { label: `dy/dx=${fmtReal(dv)}`, x, y: f(x) }; this.endCalc(); return;
@@ -860,12 +887,13 @@ export class Graph implements Screen {
   /* ---------- pointer: pan / pinch, tap to read, drag the trace cursor ---------- */
   bindPointer() {
     const c = this.canvas, pts = new Map<number, { x: number; y: number; sx: number; sy: number }>();
-    let pinch0: number | null = null, moved = false;
+    let pinch0: number | null = null, moved = false, pinched = false;
     c.addEventListener("pointerdown", e => {
-      c.setPointerCapture(e.pointerId);
+      try { c.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
       pts.set(e.pointerId, { x: e.offsetX, y: e.offsetY, sx: e.offsetX, sy: e.offsetY }); moved = false;
       if (this.zbox) { this.box = { x0: e.offsetX, y0: e.offsetY, x1: e.offsetX, y1: e.offsetY }; return; }
-      if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); }
+      if (pts.size === 2) { pinched = true; const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); if (this.tool) { this.tool.preview = undefined; this.tool.stroke = undefined; } }
+      if (this.tool && pts.size === 1) { this.toolDown(e.offsetX, e.offsetY); return; }
       if (this.trace) this.traceTo(e.offsetX); else if (pts.size === 1 && e.pointerType === "mouse") { this.hover = { x: e.offsetX, y: e.offsetY }; this.draw(); }
     });
     c.addEventListener("pointermove", e => {
@@ -873,6 +901,7 @@ export class Graph implements Screen {
       if (!p) { if (e.pointerType === "mouse" && !this.trace && !this.zbox) { this.hover = { x: e.offsetX, y: e.offsetY }; this.draw(); } return; }
       if (Math.hypot(e.offsetX - p.sx, e.offsetY - p.sy) > 6) moved = true;
       if (this.zbox && this.box) { this.box.x1 = e.offsetX; this.box.y1 = e.offsetY; this.draw(); return; }
+      if (this.tool && pts.size === 1) { p.x = e.offsetX; p.y = e.offsetY; this.toolMove(e.offsetX, e.offsetY); return; }
       if (pts.size === 1) {
         if (this.trace) this.traceTo(e.offsetX);
         else { this.pan(e.offsetX - p.x, e.offsetY - p.y); if (e.pointerType === "mouse") this.hover = { x: e.offsetX, y: e.offsetY }; else this.hover = null; }
@@ -894,12 +923,111 @@ export class Graph implements Screen {
         } else this.draw();
         return;
       }
+      if (this.tool) { if (p && !pinched && pts.size === 0) this.toolUp(e.offsetX, e.offsetY, moved); if (!pts.size) pinched = false; this.app.save(); return; }
       if (p && !moved && !this.trace && e.pointerType !== "mouse") { this.hover = { x: e.offsetX, y: e.offsetY }; this.draw(); }
       if (!pts.size) this.app.save();
     };
     c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
     c.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !pts.size && !this.trace) { this.hover = null; this.draw(); } });
     c.addEventListener("wheel", e => { e.preventDefault(); this.zoomAt(Math.exp(-e.deltaY * 0.0015), e.offsetX, e.offsetY); }, { passive: false });
+  }
+  /* ---------- DRAW tools (from the DRAW menu while the graph is showing) ---------- */
+  startTool(kind: ToolKind) {
+    this.app.open("graph"); this.endCalc(false); this.trace = null; this.hover = null; this.result = null;
+    this.tool = { kind }; this.showToolPrompt(); this.draw();
+  }
+  endTool(redraw = true) { if (!this.tool) return; this.tool = null; this.xEd = null; this.prompt.hidden = true; this.prompt.classList.remove("pbottom"); if (redraw) this.draw(); }
+  showToolPrompt() {
+    const t = this.tool!; const H: Record<ToolKind, string> = {
+      line: t.p1 ? "Line · tap the second point" : "Line · tap two points, or drag", circle: t.p1 ? "Circle · tap a point on the circle" : "Circle · tap the center, then the edge (or drag)",
+      hline: "Horizontal · tap where the line goes", vline: "Vertical · tap where the line goes", pen: "Pen · draw with your finger",
+      text: "Text · tap where the text starts", "pt-on": "Pt-On · tap to draw points", "pt-off": "Pt-Off · tap points to erase", "pt-change": "Pt-Change · tap to toggle points",
+      "pxl-on": "Pxl-On · tap to turn pixels on", "pxl-off": "Pxl-Off · tap to turn pixels off", "pxl-change": "Pxl-Change · tap to toggle pixels",
+    };
+    this.prompt.hidden = false; this.prompt.classList.add("pbottom");
+    this.prompt.innerHTML = `<div class="ptxt"><b>DRAW</b> · ${esc(H[t.kind])}</div><div class="pbtns"><small>Two fingers still zoom</small><button type="button" class="pundo">Undo</button><button type="button" class="pok pdone">Done</button></div>`;
+  }
+  toolDown(px: number, py: number) {
+    const t = this.tool!, w = this.toWorld(px, py);
+    t.lastPx = [px, py];
+    if (t.kind === "line" || t.kind === "circle") { if (!t.p1) { t.p1 = w; t.placedNow = true; } t.preview = w; }
+    else if (t.kind === "pen") t.stroke = [w[0], w[1]];
+    else if (t.kind !== "text") t.preview = w;
+    this.draw();
+  }
+  toolMove(px: number, py: number) {
+    const t = this.tool!, w = this.toWorld(px, py);
+    if (t.kind === "pen" && t.stroke) { if (!t.lastPx || Math.hypot(px - t.lastPx[0], py - t.lastPx[1]) > 2.5) { t.stroke.push(w[0], w[1]); t.lastPx = [px, py]; } }
+    else if (t.kind !== "text") t.preview = w;
+    this.draw();
+  }
+  toolUp(px: number, py: number, moved: boolean) {
+    const t = this.tool!, w = this.toWorld(px, py);
+    switch (t.kind) {
+      case "line": case "circle":
+        if (!t.p1) break;
+        if (moved || !t.placedNow) {
+          if (t.kind === "line") addOp({ k: "line", x1: t.p1[0], y1: t.p1[1], x2: w[0], y2: w[1] });
+          else addOp({ k: "circle", x: t.p1[0], y: t.p1[1], r: Math.hypot(w[0] - t.p1[0], w[1] - t.p1[1]) });
+          t.p1 = undefined;
+        }
+        t.placedNow = false; t.preview = undefined; break;
+      case "hline": addOp({ k: "hline", y: w[1] }); t.preview = undefined; break;
+      case "vline": addOp({ k: "vline", x: w[0] }); t.preview = undefined; break;
+      case "pen": if (t.stroke && t.stroke.length >= 2) addOp({ k: "pen", pts: t.stroke.map(v => +v.toPrecision(7)) }); t.stroke = undefined; break;
+      case "pt-on": case "pt-off": case "pt-change": {
+        const on = t.kind === "pt-on" ? true : t.kind === "pt-off" ? false : !isPtOn(w[0], w[1]);
+        if (t.kind === "pt-off") { // erase drawn points near the tap
+          for (const o of S.draw) if (o.k === "pt" && o.on && Math.hypot(...[this.toPx(o.x, o.y)[0] - px, this.toPx(o.x, o.y)[1] - py] as [number, number]) < 10) addOp({ k: "pt", x: o.x, y: o.y, mark: o.mark, on: false });
+        } else addOp({ k: "pt", x: w[0], y: w[1], mark: 1, on });
+        t.preview = undefined; break;
+      }
+      case "pxl-on": case "pxl-off": case "pxl-change": {
+        const [r, c] = canvasToPixel(this, px, py);
+        addOp({ k: "pxl", row: r, col: c, on: t.kind === "pxl-on" ? true : t.kind === "pxl-off" ? false : !isPxlOn(r, c) }); t.preview = undefined; break;
+      }
+      case "text": {
+        t.textAt = canvasToPixel(this, px, py);
+        this.prompt.hidden = false;
+        this.prompt.innerHTML = `<div class="ptxt"><b>Text</b> · type with the keypad (ALPHA for letters), then Enter</div><div class="pin"><div class="xed"></div><button type="button" class="pcancel">Cancel</button><button type="button" class="pok">Enter</button></div>`;
+        this.xEd = new LineEditor(this.prompt.querySelector(".xed")!); this.xEd.focus();
+        this.textCommit = () => {
+          const s = strText(this.xEd!.toks); this.xEd = null;
+          if (s && t.textAt) addOp({ k: "text", row: t.textAt[0], col: t.textAt[1], s });
+          this.app.save(); this.showToolPrompt(); this.draw();
+        };
+        break;
+      }
+    }
+    if (t.kind === "line" || t.kind === "circle") this.showToolPrompt();
+    this.draw();
+  }
+  textCommit: (() => void) | null = null;
+  renderToolPreview(ctx: CanvasRenderingContext2D) {
+    const t = this.tool; if (!t) return;
+    ctx.save(); ctx.strokeStyle = css("--accent"); ctx.fillStyle = css("--accent"); ctx.lineWidth = 1.75; ctx.setLineDash([6, 4]);
+    const P = (w: [number, number]) => this.toPx(w[0], w[1]);
+    if (t.p1) { const [x, y] = P(t.p1); ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); }
+    if (t.p1 && t.preview) {
+      const [a, b] = P(t.p1), [c, d] = P(t.preview);
+      ctx.beginPath();
+      if (t.kind === "line") { ctx.moveTo(a, b); ctx.lineTo(c, d); }
+      else { const r = Math.hypot(t.preview[0] - t.p1[0], t.preview[1] - t.p1[1]); ctx.ellipse(a, b, Math.abs(P([t.p1[0] + r, 0])[0] - a), Math.abs(P([0, t.p1[1] + r])[1] - b), 0, 0, 7); }
+      ctx.stroke();
+    } else if (t.preview && t.kind === "hline") { const y = P(t.preview)[1]; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(this.W, y); ctx.stroke(); }
+    else if (t.preview && t.kind === "vline") { const x = P(t.preview)[0]; ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, this.H); ctx.stroke(); }
+    if (t.stroke && t.stroke.length >= 2) { ctx.setLineDash([]); ctx.lineWidth = 2.25; ctx.strokeStyle = css("--ink"); ctx.beginPath(); ctx.moveTo(...P([t.stroke[0], t.stroke[1]])); for (let i = 2; i < t.stroke.length; i += 2) ctx.lineTo(...P([t.stroke[i], t.stroke[i + 1]])); ctx.stroke(); }
+    if (t.textAt) { const [x, y] = pixelToCanvas(this, t.textAt[0], t.textAt[1]); ctx.setLineDash([]); ctx.fillRect(x - 1, y - 6, 2, 14); }
+    ctx.restore();
+  }
+  /** pxl-Test(row, col): is that TI pixel drawn on (curves, axes, drawings)? */
+  pxlTest(r: number, c: number): number {
+    if (!this.W) return isPxlOn(r, c) ? 1 : 0;
+    this.prepare(); this.render();
+    const [x, y] = pixelToCanvas(this, r, c), dpr = window.devicePixelRatio || 1;
+    const d = this.ctx.getImageData(Math.round(x * dpr), Math.round(y * dpr), 1, 1).data;
+    const p = css("--paper").replace("#", ""), pr = parseInt(p.slice(0, 2), 16), pg = parseInt(p.slice(2, 4), 16), pb = parseInt(p.slice(4, 6), 16);
+    return Math.abs(d[0] - pr) + Math.abs(d[1] - pg) + Math.abs(d[2] - pb) > 90 ? 1 : 0;
   }
   traceTo(px: number) {
     if (!this.trace) return;

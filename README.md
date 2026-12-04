@@ -33,11 +33,17 @@ One TypeScript codebase runs as an Android app, an iOS app and a web page (via C
 - DISTR: normal, t (incl. invT), χ², F, binomial, Poisson, geometric pdf/cdf
 - MATRX [A]–[J]: editor, det, transpose, inverse (`^-1`), identity, randM, augment, rref/ref, row operations, cumSum
 - FINANCE: TVM Solver (N, I%, PV, PMT, FV, P/Y, C/Y, END/BEGIN), tvm_ functions, npv, irr, bal, ΣPrn, ΣInt, ►Nom, ►Eff, dbd
+- DRAW: ClrDraw, Line(, Horizontal, Vertical, Tangent(, DrawF, Shade(, DrawInv, Circle(, Text(, Pen; Pt-On/Off/Change,
+  Pxl-On/Off/Change, pxl-Test(; StorePic/RecallPic and StoreGDB/RecallGDB (0–9); ShadeNorm(, Shade_t(, Shadeχ²(, ShadeF(.
+  From the home screen they work as commands (chain them with `:`). From the graph screen, Line, Horizontal, Vertical,
+  Circle, Text, Pen and the point/pixel items become touch tools with Undo. Drawings in graph coordinates move with
+  pan and zoom; pixel items and Text( use the TI-83's 95×63 pixel screen, scaled to the phone, and stay put.
+  Drawings stay until ClrDraw (the TI-83 also erases them when the graph changes)
 - CATALOG of every function and command
 - A Bluetooth or desktop keyboard works too (type `sin(` and it becomes the SIN token)
 
 **Not yet**
-- TI-BASIC programs (PRGM), DRAW commands, RCL, LINK, Ask mode in TBLSET, Xres, landscape layout
+- TI-BASIC programs (PRGM), RCL, LINK, Ask mode in TBLSET, Xres, landscape layout
 
 ## Privacy
 
@@ -71,7 +77,8 @@ for example as `tools/bp83/`.
 ```
 src/engine/   tokens.ts (TI tokens ↔ math.js), calc.ts (state, evaluation, formatting, numerics),
               stats.ts, finance.ts, matrix.ts
-src/graph/    graph.ts (Plotline renderer + TRACE, CALC, ZOOM, stat plots, sliders)
+src/graph/    graph.ts (Plotline renderer + TRACE, CALC, ZOOM, stat plots, sliders, DRAW touch tools),
+              draw.ts (DRAW steps, commands and their rendering)
 src/ui/       app.ts (keypad, 2nd/ALPHA, menus), home.ts, yeq.ts, table.ts, grid.ts (list and matrix editors),
               forms.ts + screens.ts (MODE, WINDOW, TVM, Solver, tests, CATALOG), menus.ts, commands.ts, persist.ts
 test/         engine.test.ts
