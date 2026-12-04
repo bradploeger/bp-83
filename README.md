@@ -17,7 +17,9 @@ One TypeScript codebase runs as an Android app, an iOS app and a web page (via C
 **TI-83 functionality**
 - Home screen: history, `Ans`, ENTRY recall, `STO→` to A–Z/θ, lists, matrices and window variables, `:` to chain,
   implicit multiplication, open parentheses close themselves, TI error names (ERR:SYNTAX, ERR:DOMAIN…) with an explanation
-- Keypad with 2nd, ALPHA and A-LOCK, laid out like the TI-83 (TI-83 placement of MATRX and FINANCE)
+- Keypad with 2nd, ALPHA and A-LOCK, laid out like the TI-83 (TI-83 placement of MATRX and FINANCE). ALPHA letters differ in one way:
+  D is on VARS and the later letters each sit one key earlier than on a TI-83, which frees ALPHA (−) for `=`
+  (handy for equations in Y=). `=` is also in TEST (2nd MATH)
 - MODE: Normal/Sci/Eng, Float/0–9, Radian/Degree, Func/Par/Pol/Seq, Connected/Dot, Real/a+bi/re^θi
 - Graphing: Y= (Y1–Y0, X1T/Y1T…, r1–r6, u/v/w with u(nMin)), WINDOW, FORMAT, ZOOM (ZBox, Zoom In/Out, ZDecimal,
   ZSquare, ZStandard, ZTrig, ZInteger, ZoomStat, ZoomFit, ZPrevious), TRACE (arrows, type a value to jump, ENTER recenters)
