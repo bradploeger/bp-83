@@ -120,7 +120,6 @@ export function installMenus(app: App, g: Graph, me: MatrixEditor, cat: Catalog)
     ] },
     { title: "STO", items: [D("StorePic", "StorePic ", null, "0–9"), D("RecallPic", "RecallPic ", null, "0–9"), D("StoreGDB", "StoreGDB ", null, "0–9"), D("RecallGDB", "RecallGDB ", null, "0–9")] },
   ]);
-  H.set("PRGM", () => [{ title: "PRGM", items: [R("Programs are coming", () => app.toast("TI-BASIC programs are planned for a later version."))] }]);
 
   // screen shortcuts
   C.set("Y=", () => app.open("yeq"));

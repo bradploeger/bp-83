@@ -33,7 +33,7 @@ const MJS: Record<string, string> = {
   tvmN: "tvmN", tvmI: "tvmI", tvmPV: "tvmPV", tvmPMT: "tvmPMT", tvmFV: "tvmFV", tvmPY: "tvmPY", tvmCY: "tvmCY",
   "θmin": "thetamin", "θmax": "thetamax", "θstep": "thetastep", "ΔTbl": "dTbl",
   "u(nMin)": "unMin", "v(nMin)": "vnMin", "w(nMin)": "wnMin",
-  "(mod ": "(mod ", "pxl-Test(": "pxlTest(", "tvm_I%": "tvm_I", "SortA(": "SortA(", "SortD(": "SortD(",
+  "(mod ": "(mod ", "pxl-Test(": "pxlTest(", "sub(": "tsub(", "length(": "tlength(", "expr(": "texpr(", "tvm_I%": "tvm_I", "SortA(": "SortA(", "SortD(": "SortD(",
 };
 for (let i = 1; i <= 6; i++) { MJS[`L${sub(i)}`] = `L${i}`; MJS[`r${sub(i)}`] = `r${i}`; MJS[`X${sub(i)}ᴛ`] = `X${i}T`; MJS[`Y${sub(i)}ᴛ`] = `Y${i}T`; }
 for (let i = 0; i <= 9; i++) MJS[`Y${sub(i)}`] = `Y${i}`;
@@ -63,6 +63,17 @@ export const WORDS: string[] = [
   "ClrDraw", "Line(", "Horizontal ", "Vertical ", "Tangent(", "DrawF ", "Shade(", "DrawInv ", "Circle(", "Text(",
   "Pt-On(", "Pt-Off(", "Pt-Change(", "Pxl-On(", "Pxl-Off(", "Pxl-Change(", "pxl-Test(", "StorePic ", "RecallPic ", "StoreGDB ", "RecallGDB ",
   "ShadeNorm(", "Shade_t(", "Shadeχ²(", "ShadeF(",
+  // STAT and Y= commands
+  "1-Var Stats ", "2-Var Stats ", "Med-Med ", "LinReg(ax+b) ", "QuadReg ", "CubicReg ", "QuartReg ", "LinReg(a+bx) ", "LnReg ", "ExpReg ", "PwrReg ",
+  "Logistic ", "SinReg ", "ClrList ", "SetUpEditor", "ClrAllLists", "FnOn ", "FnOff ", "PlotsOn ", "PlotsOff ",
+  // PRGM CTL and I/O
+  "If ", "Then", "Else", "For(", "While ", "Repeat ", "End", "Pause ", "Lbl ", "Goto ", "IS>(", "DS<(", "Menu(", "Return", "Stop", "DelVar ",
+  "Input ", "Prompt ", "Disp ", "DispGraph", "DispTable", "Output(", "getKey", "ClrHome", "ClrTable",
+  // strings
+  "Str1", "Str2", "Str3", "Str4", "Str5", "Str6", "Str7", "Str8", "Str9", "Str0", "sub(", "length(", "inString(", "expr(", "Equ►String(", "String►Equ(",
+  // mode and format settings that programs can set
+  "Radian", "Degree", "Normal", "Sci", "Eng", "Float", "Fix ", "Func", "Param", "Polar", "Seq", "Connected", "Dot", "Real", "a+bi", "re^θi",
+  "AxesOn", "AxesOff", "GridOn", "GridOff", "CoordOn", "CoordOff", "LabelOn", "LabelOff",
 ];
 for (let i = 1; i <= 6; i++) WORDS.push(`L${sub(i)}`, `r${sub(i)}`, `X${sub(i)}ᴛ`, `Y${sub(i)}ᴛ`);
 for (let i = 0; i <= 9; i++) WORDS.push(`Y${sub(i)}`);
@@ -81,10 +92,14 @@ const ALIAS: Record<string, string> = {
 const DICT = new Map<string, string>();
 for (const w of WORDS) DICT.set(w, w);
 for (const [a, b] of Object.entries(ALIAS)) DICT.set(a, b);
+// commands written without their trailing space ("Pause" at the end of a line) still read as the command
+for (const w of WORDS) if (w.endsWith(" ") && !w.startsWith(" ") && !DICT.has(w.trimEnd())) DICT.set(w.trimEnd(), w);
 const MAXLEN = Math.max(...[...DICT.keys()].map(k => k.length));
 // words that need a non-letter boundary on both sides when typed in plain text
 const WORDY = /^[A-Za-z]+$/;
 
+/** text of tokens inside a string: single characters exactly as typed, other tokens by their label */
+export const strText = (t: Tok[]) => t.map(x => (x.length === 1 ? x : label(x))).join("");
 export function label(t: Tok): string { return LABEL[t] ?? (/^[a-z]$/.test(t) && !"einuvw".includes(t) ? t.toUpperCase() : t); }
 export function show(toks: Tok[]): string { return toks.map(label).join(""); }
 
@@ -113,6 +128,9 @@ export function tokenize(src: string): Tok[] {
     // inside "..." every character is kept as typed, spaces included
     if (ch === "\"") { quoted = !quoted; out.push(ch); i++; continue; }
     if (quoted) { out.push(ch); i++; continue; }
+    // program calls typed as text: prgmNAME
+    const pm = /^prgm([A-Zθ][A-Zθ0-9]{0,7})/.exec(src.slice(i));
+    if (pm) { out.push("prgm" + pm[1]); i += pm[0].length; continue; }
     if (ch === " ") {
       // spaces only matter inside " and ", " nCr " etc.; try a spaced word first
       let hit = "";

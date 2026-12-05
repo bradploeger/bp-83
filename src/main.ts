@@ -6,6 +6,8 @@ import { Table } from "./ui/table";
 import { ListEditor, MatrixEditor } from "./ui/grid";
 import { modeScreen, windowScreen, tblsetScreen, formatScreen, tvmScreen, solverScreen, Catalog } from "./ui/screens";
 import { installMenus } from "./ui/menus";
+import { RunScreen, ProgramEditor, NameScreen } from "./prgm/screens";
+import { installPrgm } from "./prgm/menus";
 import { Graph } from "./graph/graph";
 import { loadState } from "./ui/persist";
 import { S } from "./engine/calc";
@@ -30,6 +32,13 @@ const mats = new MatrixEditor(app);
 const cat = new Catalog(app, WORDS_FOR_CATALOG);
 [home, graph, yeq, table, lists, mats, cat, modeScreen(app), windowScreen(app), tblsetScreen(app), formatScreen(app), tvmScreen(app), solverScreen(app)].forEach(s => app.add(s));
 installMenus(app, graph, mats, cat);
+const prgmEdit = new ProgramEditor(app);
+const prgmRun = new RunScreen(app, (name, line) => prgmEdit.edit(name, line));
+const prgmName = new NameScreen(app);
+[prgmEdit, prgmRun, prgmName].forEach(s => app.add(s));
+installPrgm(app, prgmRun, prgmEdit, prgmName);
+home.runProgram = name => prgmRun.start(name);
+prgmRun.onFinish = (name, e) => home.addRun(name, e);
 app.open("home");
 // on the toolbox website (not in the phone app) give a way back to the home page
 if (!(window as any).Capacitor?.isNativePlatform?.() && location.pathname.includes("/tools/")) {

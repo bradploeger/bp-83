@@ -64,6 +64,8 @@ export class Home implements Screen {
       // statements separated by ':' run in order; the last one is shown
       const parts: Tok[][] = [[]]; let q = false;
       for (const x of t) { if (x === "\"") q = !q; if (x === ":" && !q) parts.push([]); else parts[parts.length - 1].push(x); }
+      // prgmNAME runs a program on its own screen; the result comes back here when it finishes
+      if (parts.length === 1 && t.length === 1 && t[0].startsWith("prgm")) { this.ed.clear(); this.runProgram?.(t[0].slice(4)); return; }
       for (const part of parts.filter(p => p.length)) {
         delete item.lines; delete item.out;
         const c = runCommand(part, { clearHome: () => { this.hist.length = 0; } });
@@ -82,6 +84,12 @@ export class Home implements Screen {
     if (this.hist.length > 120) this.hist.splice(0, this.hist.length - 120);
     this.renderHist(); this.app.save();
     if (showGraph) this.app.open("graph");
+  }
+  runProgram: ((name: string) => void) | null = null;
+  /** add a finished program run to the history */
+  addRun(name: string, err: { kind: string; message: string } | null) {
+    this.hist.push(err ? { in: ["prgm" + name], err: "ERR:" + err.kind, msg: err.message } : { in: ["prgm" + name], out: ["Done"] });
+    this.renderHist(); this.app.save();
   }
   renderHist() {
     this.list.innerHTML = this.hist.map((h, i) => {

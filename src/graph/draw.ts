@@ -33,7 +33,9 @@ export function canvasToPixel(s: Surface, px: number, py: number): [number, numb
 }
 
 export function addOp(op: DrawOp) {
-  // Pt-Change / Pxl-Change toggle whatever is at that spot now
+  // a pixel or point that's already in that state adds nothing (programs redraw them in loops)
+  if (op.k === "pxl" && isPxlOn(op.row, op.col) === op.on) return;
+  if (op.k === "pt" && isPtOn(op.x, op.y) === op.on && (op.on || !S.draw.some(o => o.k === "pt" && o.x === op.x && o.y === op.y))) return;
   S.draw.push(op);
   if (S.draw.length > 4000) S.draw.splice(0, S.draw.length - 4000);
 }

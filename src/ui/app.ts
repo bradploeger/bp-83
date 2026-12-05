@@ -26,6 +26,8 @@ export class App {
   globalCmd = new Map<string, () => void>();
   host: HTMLElement; status: HTMLElement; keypad: HTMLElement; menuEl: HTMLElement; toastEl: HTMLElement;
   haptic: () => void = () => {};
+  /** while a program runs, it sees key presses first (getKey, Pause, Menu, ON to break) */
+  prgmKeys: ((id: string) => boolean) | null = null;
 
   constructor(root: HTMLElement) {
     root.innerHTML = `
@@ -107,6 +109,7 @@ export class App {
 
   press(id: string) {
     this.haptic();
+    if (this.prgmKeys && this.prgmKeys(id)) return;
     if (["UP", "DOWN", "LEFT", "RIGHT"].includes(id)) { this.second = false; this.renderMods(); return this.dispatch({ cmd: id }, id); }
     const k = KEYS.find(x => x.id === id) as KeyDef;
     let a: Action = k.a;
@@ -129,6 +132,8 @@ export class App {
     if (this.menu) return this.menuKey(a, keyId, wasAlpha);
     if ("cmd" in a) {
       if (this.cur.onKey(a)) return;
+      // ALPHA ENTER is SOLVE; where a screen has no use for it (or ALPHA is locked on), it's ENTER
+      if (a.cmd === "SOLVE" && this.cur.onKey({ cmd: "ENTER" })) return;
       const g = this.globalCmd.get(a.cmd); if (g) return g();
       const m = this.menuHandlers.get(a.cmd); if (m) return this.openMenu(m());
       if (a.cmd === "QUIT" || a.cmd === "ON") return this.quit();
@@ -205,6 +210,12 @@ export class App {
   hardKey(e: KeyboardEvent) {
     if (e.ctrlKey || e.metaKey || (e.target as HTMLElement)?.closest?.("input,textarea,select")) return;
     const k = e.key;
+    if (this.prgmKeys) {
+      const P: Record<string, string> = { Enter: "ENTER", Backspace: "DEL", Escape: "CLEAR", ArrowUp: "UP", ArrowDown: "DOWN", ArrowLeft: "LEFT", ArrowRight: "RIGHT",
+        "+": "+", "-": "−", "*": "×", "/": "÷", "^": "^", "(": "(", ")": ")", ",": ",", ".": "." };
+      const id = P[k] ?? (/^[0-9]$/.test(k) ? k : "");
+      if (id && this.prgmKeys(id)) { e.preventDefault(); return; }
+    }
     const map: Record<string, string> = { Enter: "ENTER", Backspace: "DEL", Delete: "DEL", Escape: "CLEAR", ArrowUp: "UP", ArrowDown: "DOWN", ArrowLeft: "LEFT", ArrowRight: "RIGHT" };
     if (map[k]) { e.preventDefault(); this.second = false; this.alpha = false; return this.dispatch({ cmd: map[k] }, ""); }
     if (k.length !== 1) return;

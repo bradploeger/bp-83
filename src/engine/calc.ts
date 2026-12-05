@@ -1,6 +1,6 @@
 // BP-83 calculator core: state, TI-token → math.js translation, evaluation and number formatting.
 import { create, all } from "mathjs";
-import { Tok, mjs, varName, tokenize, sub } from "./tokens";
+import { Tok, mjs, varName, tokenize, sub, strText } from "./tokens";
 import { installStatFns } from "./stats";
 import { installFinanceFns } from "./finance";
 import { installMatrixFns } from "./matrix";
@@ -44,11 +44,13 @@ export const S = {
   sliders: {} as Record<string, { min: number; max: number }>,
   solverEqn: [] as Tok[],
   draw: [] as any[],
+  strs: {} as Record<string, string>,
+  progs: {} as Record<string, Tok[][]>,
   pics: {} as Record<number, any[]>,
   gdbs: {} as Record<number, any>,
 };
 /** pxl-Test( asks the graph screen; it installs the real test when it starts */
-export const hooks = { pxlTest: (_r: number, _c: number) => 0 };
+export const hooks = { pxlTest: (_r: number, _c: number) => 0, getKey: () => 0 };
 
 /* ===================== errors ===================== */
 export class TIError extends Error { constructor(public kind: string, msg?: string) { super(msg || kind); } }
@@ -229,6 +231,20 @@ const fns: Record<string, any> = {
   PtoRx: lift((r: any, t: any) => num(r) * Math.cos(num(toRad(t)))),
   PtoRy: lift((r: any, t: any) => num(r) * Math.sin(num(toRad(t)))),
   not: lift((x: any) => (num(x) === 0 ? 1 : 0)),
+  // strings
+  tadd: (a: any, b: any) => { if (typeof a === "string" || typeof b === "string") { if (typeof a !== "string" || typeof b !== "string") throw err("DATA TYPE", "Only a string can be added to a string."); return a + b; } return M0.add(a, b); },
+  teq: (a: any, b: any) => (typeof a === "string" || typeof b === "string" ? (a === b ? 1 : 0) : M0.equal(a, b)),
+  tneq: (a: any, b: any) => (typeof a === "string" || typeof b === "string" ? (a !== b ? 1 : 0) : M0.unequal(a, b)),
+  tsub: (s: any, b: any, n: any) => {
+    if (typeof s !== "string") throw err("DATA TYPE", "sub( needs a string: sub(string,begin,length).");
+    const i = num(b), k = num(n);
+    if (i < 1 || k < 0 || i + k - 1 > s.length || i !== Math.floor(i) || k !== Math.floor(k)) throw err("DOMAIN", "sub( asks for characters outside the string.");
+    return s.substr(i - 1, k);
+  },
+  tlength: (s: any) => { if (typeof s !== "string") throw err("DATA TYPE", "length( needs a string."); return s.length; },
+  inString: (s: any, t: any, st: any = 1) => { if (typeof s !== "string" || typeof t !== "string") throw err("DATA TYPE", "inString( needs two strings."); return s.indexOf(t, num(st) - 1) + 1; },
+  texpr: (s: any) => { if (typeof s !== "string") throw err("DATA TYPE", "expr( needs a string."); const r = evalToks(tokenize(s)); return r.value; },
+  getKey: () => hooks.getKey(),
   pxlTest: (r: any, c: any) => {
     const R = num(r), Cc = num(c);
     if (R !== Math.floor(R) || Cc !== Math.floor(Cc) || R < 0 || R > 62 || Cc < 0 || Cc > 94) throw err("DOMAIN", "pxl-Test( takes a row 0–62 and a column 0–94.");
@@ -359,6 +375,7 @@ export function scope(): any {
   const sc: any = { ...S.vars, ...S.lists, Ans: S.Ans, ...S.win };
   for (const [k, v] of Object.entries(S.mats)) sc[k] = v;
   for (const [k, v] of Object.entries(S.statv)) sc[k] = v;
+  for (const [k, v] of Object.entries(S.strs)) sc[k] = v;
   sc.tvmN = S.tvm.N; sc.tvmI = S.tvm.I; sc.tvmPV = S.tvm.PV; sc.tvmPMT = S.tvm.PMT; sc.tvmFV = S.tvm.FV; sc.tvmPY = S.tvm.PY; sc.tvmCY = S.tvm.CY;
   S.func.forEach((r, i) => { sc[`Y${(i + 1) % 10}`] = yFunc(() => S.func[i].toks, "X"); });
   S.par.forEach((r, i) => { sc[`X${i + 1}T`] = yFunc(() => S.par[i].x, "T"); sc[`Y${i + 1}T`] = yFunc(() => S.par[i].y, "T"); });
@@ -424,6 +441,10 @@ export function translate(toks: Tok[], ctx: "home" | "graph" = "home"): string {
   let s = "", prevNum = false;
   for (let i = 0; i < t.length; i++) {
     const k = t[i];
+    if (k === "\"") {
+      let j = i + 1; while (j < t.length && t[j] !== "\"") j++;
+      s += " " + JSON.stringify(strText(t.slice(i + 1, j))); i = j; prevNum = false; continue;
+    }
     if (NUMTOK.test(k)) { s += (prevNum ? "" : " ") + k; prevNum = true; continue; }
     if (k === "ᴇ") { s += prevNum ? "e" : " 1e"; prevNum = true; if (t[i + 1] === "neg") { s += "-"; i++; } continue; }
     prevNum = false;
@@ -447,11 +468,11 @@ export function translate(toks: Tok[], ctx: "home" | "graph" = "home"): string {
 /* ===================== parse + transform ===================== */
 const VARSET = new Set(letters);
 const CONST1 = new Set(["pi", "e", "i"]);
-const NOARG = new Set(["rand", "tvm_Pmt", "tvm_I", "tvm_PV", "tvm_N", "tvm_FV"]);
+const NOARG = new Set(["getKey", "rand", "tvm_Pmt", "tvm_I", "tvm_PV", "tvm_N", "tvm_FV"]);
 const YFN = /^(Y[0-9]|r[1-6]|X[1-6]T|Y[1-6]T|u|v|w)$/;
 const YARG: Record<string, string> = { Y: "X", r: "theta", X: "T", u: "n", v: "n", w: "n" };
 const LIST = /^L[1-6]$/, MAT = /^mat[A-J]$/;
-const OPMAP: Record<string, string> = { multiply: "tmul", divide: "tdiv", pow: "tpow", factorial: "tfact" };
+const OPMAP: Record<string, string> = { multiply: "tmul", divide: "tdiv", pow: "tpow", factorial: "tfact", add: "tadd", equal: "teq", unequal: "tneq" };
 
 export function parseExpr(src: string): any {
   const { SymbolNode, OperatorNode, FunctionNode, ConstantNode } = math;
@@ -493,12 +514,25 @@ export function storeTo(name: string, v: any) {
   if (VARSET.has(name)) { if (isArr(v)) throw err("DATA TYPE"); S.vars[name] = v; return; }
   if (LIST.test(name)) { S.lists[name] = list(v); return; }
   if (MAT.test(name)) { if (!is2D(v)) throw err("DATA TYPE"); S.mats[name] = v; return; }
+  if (/^Str[0-9]$/.test(name)) { if (typeof v !== "string") throw err("DATA TYPE", "Only text can be stored in a string variable."); S.strs[name] = v; return; }
   if (STORE_WIN.has(name)) { (S.win as any)[name] = num(v); return; }
   const tv: Record<string, string> = { tvmN: "N", tvmI: "I", tvmPV: "PV", tvmPMT: "PMT", tvmFV: "FV", tvmPY: "PY", tvmCY: "CY" };
   if (tv[name]) { (S.tvm as any)[tv[name]] = num(v); return; }
   throw err("SYNTAX", "Can't store to that");
 }
 
+/** 5→L1(3) and 5→[A](2,1); a list may grow by one element, like on the TI-83 */
+function storeElement(name: string, idx: number[], v: any) {
+  const x = num(v);
+  if (/^L[1-6]$/.test(name)) {
+    const L = [...S.lists[name]], i = idx[0];
+    if (idx.length !== 1 || i > L.length + 1) throw err("INVALID DIM", `${name} has ${L.length} elements.`);
+    L[i - 1] = x; S.lists[name] = L; return;
+  }
+  const m = S.mats[name]; if (!m) throw err("UNDEFINED", "That matrix doesn't exist yet. Set its size in MATRX ▸ EDIT.");
+  const [r, c] = idx; if (idx.length !== 2 || r > m.length || c > m[0].length) throw err("INVALID DIM", `[${name.slice(3)}] is ${m.length}×${m[0].length}.`);
+  const nm = m.map(row => [...row]); nm[r - 1][c - 1] = x; S.mats[name] = nm;
+}
 export function evalToks(toks: Tok[]): Result {
   // split on ':' (several statements on one line); the last one is the answer
   const parts: Tok[][] = [[]];
@@ -508,23 +542,36 @@ export function evalToks(toks: Tok[]): Result {
   return res;
 }
 
+// programs evaluate the same statements over and over: keep their compiled form
+const codeCache = new Map<string, any>();
 function evalOne(toks: Tok[]): Result {
   let t = [...toks], display: Result["display"];
   const POST: Record<string, Result["display"]> = { "►Frac": "frac", "►Dec": "dec", "►DMS": "dms", "►Rect": "rect", "►Polar": "polar" };
-  let target: string | null = null;
+  let target: string | null = null, elemTarget: { name: string; idx: number[] } | null = null;
   const ai = t.lastIndexOf("→");
   if (ai >= 0) {
     const tt = t.slice(ai + 1); t = t.slice(0, ai);
-    const tn = translate(tt).replace(/\s+/g, "");
-    if (!/^([A-Z]|theta|L[1-6]|mat[A-J]|tvm[A-Z]+|[A-Za-z]+)$/.test(tn)) throw err("SYNTAX", "Store to a letter, list or matrix");
-    target = tn;
+    // an element: L1(3) or [A](2,1)
+    const open = tt.indexOf("(");
+    if (open > 0 && /^(L[1-6]|mat[A-J])$/.test(translate(tt.slice(0, open)).replace(/\s+/g, ""))) {
+      const name = translate(tt.slice(0, open)).replace(/\s+/g, "");
+      const inner = tt.slice(open + 1, tt[tt.length - 1] === ")" ? -1 : undefined);
+      const parts: Tok[][] = [[]]; let d = 0;
+      for (const x of inner) { if (x.endsWith("(") || x === "{" || x === "[") d++; if (x === ")" || x === "}" || x === "]") d--; if (x === "," && d === 0) parts.push([]); else parts[parts.length - 1].push(x); }
+      elemTarget = { name, idx: parts.map(p => { const v = num(evalOne(p).value); if (v !== Math.floor(v) || v < 1) throw err("INVALID DIM", "An index must be a whole number from 1 up."); return v; }) };
+    } else {
+      const tn = translate(tt).replace(/\s+/g, "");
+      if (!/^([A-Z]|theta|L[1-6]|mat[A-J]|Str[0-9]|tvm[A-Z]+|[A-Za-z]+)$/.test(tn)) throw err("SYNTAX", "Store to a letter, list or matrix");
+      target = tn;
+    }
   }
   if (t.length && POST[t[t.length - 1]]) { display = POST[t[t.length - 1]]; t = t.slice(0, -1); }
   if (!t.length) { if (target) throw err("SYNTAX"); t = ["Ans"]; }
   let v: any;
   try {
     const src = translate(t, "home");
-    const code = parseExpr(src).compile();
+    let code = codeCache.get(src);
+    if (!code) { code = parseExpr(src).compile(); if (codeCache.size > 3000) codeCache.clear(); codeCache.set(src, code); }
     v = run(code, scope());
   } catch (e) { throw classify(e); }
   if (v && v.done) return { value: undefined, text: ["Done"] };
@@ -534,6 +581,7 @@ function evalOne(toks: Tok[]): Result {
   checkReal(v);
   if (typeof v === "number" && !isFinite(v)) throw err(isNaN(v) ? "DOMAIN" : "OVERFLOW");
   if (target) storeTo(target, v);
+  if (elemTarget) storeElement(elemTarget.name, elemTarget.idx, v);
   S.Ans = v;
   return { value: v, display, stored: target ?? undefined };
 }

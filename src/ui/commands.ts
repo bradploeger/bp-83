@@ -9,7 +9,7 @@ export const COMMANDS = [...DRAW_CMDS, "1-Var Stats ", "2-Var Stats ", ...REGS.m
 
 export type CmdOut = { lines: [string, any][] } | { text: string; graph?: boolean } | null;
 
-function splitArgs(t: Tok[]): Tok[][] {
+export function splitArgs(t: Tok[]): Tok[][] {
   const out: Tok[][] = [[]]; let d = 0, q = false;
   for (const x of t) {
     if (x === "\"") { q = !q; out[out.length - 1].push(x); continue; }

@@ -113,3 +113,18 @@ eq("u(10)", "55");
 { const t = tokenize('Text(2,3,"Hi there")'); const ok = t.join("|") === 'Text(|2|,|3|,|"|H|i| |t|h|e|r|e|"|)'; if (!ok) fails++; console.log(`${ok ? "ok  " : "FAIL"} tokenize keeps spaces inside quotes -> ${t.join("|")}`); }
 console.log(fails ? `${fails} FAILED` : "all passed");
 if (fails) process.exit(1);
+// ---- strings
+{
+  const t = (src: string, want: string) => eq(src, want);
+  t('"HELLO"→Str1', "HELLO");
+  t('Str1+" WORLD"', "HELLO WORLD");
+  t('length(Str1)', "5");
+  t('sub(Str1,2,3)', "ELL");
+  t('inString(Str1,"LL")', "3");
+  t('expr("2+3*4")', "14");
+  t('Str1="HELLO"', "1");
+  t('"A"≠"B"', "1");
+  t('"Hi there"', "Hi there");
+  console.log(fails ? `${fails} FAILED (with strings)` : "strings passed");
+  if (fails) process.exit(1);
+}
