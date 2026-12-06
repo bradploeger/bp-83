@@ -1,0 +1,42 @@
+# Builds the Windows desktop app on a Windows runner:
+#   BP-83-*.appx  -> upload to Microsoft Partner Center (the Store signs it)
+#   BP-83-*.zip   -> unzip and run BP-83.exe to try it without installing
+# Run it from the Actions tab ("Run workflow"), or push a tag like v0.2.0.
+# Set the repository variables MS_IDENTITY_NAME, MS_PUBLISHER and MS_PUBLISHER_DISPLAY_NAME
+# (Settings > Secrets and variables > Actions > Variables) to the values Partner Center shows
+# under Product management > Product identity; until then the .appx uses test values.
+name: Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx vite build
+      - name: Package (.appx for the Store, .zip to try)
+        run: npx electron-builder --win appx zip --publish never
+        env:
+          MS_IDENTITY_NAME: ${{ vars.MS_IDENTITY_NAME || 'BP83.TestBuild' }}
+          MS_PUBLISHER: ${{ vars.MS_PUBLISHER || 'CN=BP83-Test' }}
+          MS_PUBLISHER_DISPLAY_NAME: ${{ vars.MS_PUBLISHER_DISPLAY_NAME || 'BP-83 test build' }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BP-83-windows
+          path: |
+            release/*.appx
+            release/*.zip
+          if-no-files-found: error

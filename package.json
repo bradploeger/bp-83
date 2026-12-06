@@ -10,7 +10,9 @@
     "typecheck": "tsc -p .",
     "cap:sync": "npm run build && cap sync",
     "android": "npm run build && cap sync android && cap open android",
-    "ios": "npm run build && cap sync ios && cap open ios"
+    "ios": "npm run build && cap sync ios && cap open ios",
+    "desktop": "vite build && electron .",
+    "win": "vite build && electron-builder --win"
   },
   "license": "ISC",
   "dependencies": {
@@ -29,10 +31,17 @@
   "devDependencies": {
     "@capacitor/cli": "^9.0.0",
     "@types/node": "^26.6.11",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
   },
   "private": true,
-  "type": "module"
+  "type": "module",
+  "main": "electron/main.cjs",
+  "author": {
+    "name": "Brad Ploeger"
+  },
+  "homepage": "https://bradploeger.github.io/tools/bp83/"
 }

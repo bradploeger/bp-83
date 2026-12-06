@@ -1,0 +1,30 @@
+# Windows desktop / Microsoft Store packaging. Run on Windows (or the GitHub Actions workflow):
+#   npm run win          -> release/BP-83 Setup files: .appx for the Store, .zip to try without installing
+appId: com.arkturis.bp83
+productName: BP-83
+copyright: Copyright © 2026 Brad Ploeger
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - electron/**/*
+  - package.json
+  - "!node_modules/**/*"
+asar: true
+npmRebuild: false
+win:
+  icon: build/icon.ico
+  target: [appx, zip]
+appx:
+  # These three come from Partner Center (Product management > Product identity) once you reserve the name.
+  identityName: ${env.MS_IDENTITY_NAME}
+  publisher: ${env.MS_PUBLISHER}
+  publisherDisplayName: ${env.MS_PUBLISHER_DISPLAY_NAME}
+  applicationId: BP83
+  displayName: BP-83
+  backgroundColor: "#0f6b74"
+  languages: [en-US]
+  showNameOnTiles: false
+linux:
+  target: [dir]
