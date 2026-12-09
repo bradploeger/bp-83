@@ -132,7 +132,7 @@ export function installMenus(app: App, g: Graph, me: MatrixEditor, cat: Catalog)
   C.set("TRACE", () => { app.open("graph"); g.startTrace(); });
   C.set("CATALOG", () => cat.open(app.cur));
   C.set("XTθn", () => app.cur.insert?.([{ Func: "X", Par: "T", Pol: "θ", Seq: "n" }[S.mode.graph]]));
-  C.set("OFF", () => app.toast("Close the app to turn it off. Everything is saved."));
+  C.set("ABOUT", () => app.open("about"));
   C.set("LINK", () => app.toast("LINK isn't available on a phone."));
   C.set("RCL", () => app.toast("RCL isn't in this version yet. Tap an earlier answer on the home screen to reuse it."));
   C.set("INS", () => app.toast("Typing always inserts at the cursor."));

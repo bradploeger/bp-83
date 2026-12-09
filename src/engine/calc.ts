@@ -46,6 +46,8 @@ export const S = {
   draw: [] as any[],
   strs: {} as Record<string, string>,
   progs: {} as Record<string, Tok[][]>,
+  /** built-in programs already installed once (so a deleted one stays deleted) */
+  seeded: [] as string[],
   pics: {} as Record<number, any[]>,
   gdbs: {} as Record<number, any>,
 };

@@ -35,7 +35,11 @@ function createWindow() {
   win.once("ready-to-show", () => win.show());
   for (const ev of ["resize", "move", "close"]) win.on(ev, () => saveBounds(win));
   // stay inside the app: no new windows, no navigating away
-  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  // links on the About screen open in the person's browser; nothing opens inside the app
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\/(bradploeger\.com|arkturis\.com)(\/|$)/.test(url)) shell.openExternal(url);
+    return { action: "deny" };
+  });
   win.webContents.on("will-navigate", (e, url) => { if (!url.startsWith(ORIGIN)) e.preventDefault(); });
   win.loadURL(`${ORIGIN}/index.html`);
   return win;
@@ -45,7 +49,7 @@ function buildMenu() {
   // hidden until Alt is pressed; mostly for zoom and full screen
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: "&View", submenu: [{ role: "resetZoom" }, { role: "zoomIn" }, { role: "zoomOut" }, { type: "separator" }, { role: "togglefullscreen" }] },
-    { label: "&Help", submenu: [{ label: "About BP-83", click: () => shell.openExternal("https://bradploeger.github.io/tools/bp83/") }] },
+    { label: "&Help", submenu: [{ label: "About BP-83", click: () => { const w = BrowserWindow.getAllWindows()[0]; w?.webContents.executeJavaScript("window.bp83 && window.bp83.app.open('about')"); } }] },
   ]));
 }
 

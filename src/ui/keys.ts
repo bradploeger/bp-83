@@ -60,7 +60,7 @@ export const KEYS: KeyDef[] = [
   { id: "3", label: "3", second: "L3", alpha: "\"", a: I("3"), s: I("L₃"), al: I("\""), cls: "num" },
   { id: "+", label: "+", second: "MEM", alpha: "␣", a: I("+"), s: C("MEM"), al: I(" "), cls: "op" },
 
-  { id: "ON", label: "ON", second: "OFF", a: C("ON"), s: C("OFF"), cls: "dark" },
+  { id: "ON", label: "ON", second: "ABOUT", a: C("ON"), s: C("ABOUT"), cls: "dark" },
   { id: "0", label: "0", second: "CATALOG", alpha: ":", a: I("0"), s: C("CATALOG"), al: I(":"), cls: "num" },
   { id: ".", label: ".", second: "i", alpha: "?", a: I("."), s: I("i"), al: I("?"), cls: "num" },
   { id: "(−)", label: "(−)", second: "ANS", alpha: "=", a: I("neg"), s: I("Ans"), al: I("="), cls: "num" },

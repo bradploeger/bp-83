@@ -51,7 +51,12 @@ and a web page.
   - Programs show on a 16×8 text screen like the TI-83's. ON (or Break) stops a program; an error offers Quit or Goto,
     which opens the editor at that line
   - Import .8xp/.83p files (PRGM ▸ NEW); TI-84-only commands come in as `?` to edit. Sample programs are in PRGM ▸ NEW
+  - Built in: **UNITS**, a unit converter for 12 types (volume, length, weight & mass, temperature, energy, area,
+    velocity & speed, time, power, data, pressure, angle) and 102 units. It's a normal TI-BASIC program generated from
+    the table in `src/prgm/units.ts`; it's installed once, and Add sample programs brings it back if it was deleted
 - CATALOG of every function and command
+- About screen (2nd ON): version, build and platform, credits and links, disclaimers and open-source notices.
+  The version comes from `package.json` and the build ID from the git commit, filled in when the app is built
 - A Bluetooth or desktop keyboard works too (type `sin(` and it becomes the SIN token)
 
 **Not yet**

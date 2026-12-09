@@ -6,7 +6,7 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "test": "tsx test/engine.test.ts && tsx test/prgm.test.ts",
+    "test": "tsx test/engine.test.ts && tsx test/prgm.test.ts && tsx test/units.test.ts",
     "typecheck": "tsc -p .",
     "cap:sync": "npm run build && cap sync",
     "android": "npm run build && cap sync android && cap open android",

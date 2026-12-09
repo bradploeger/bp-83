@@ -56,7 +56,7 @@ export function installPrgm(app: App, run: RunScreen, ed: ProgramEditor, names: 
     return [
       { title: "EXEC", items: progs().length ? progs().map(pasteProg) : [none] },
       { title: "EDIT", items: progs().length ? progs().map(n => R(n, () => ed.edit(n), lineCount(n))) : [none] },
-      { title: "NEW", items: [R("Create New", create), R("Import .8xp file…", importFile, "TI-83/84 programs"), R("Add sample programs", addSamples, "QUADFORM, GUESS, MOVEDOT, MENUDEMO")] },
+      { title: "NEW", items: [R("Create New", create), R("Import .8xp file…", importFile, "TI-83/84 programs"), R("Add sample programs", addSamples, "UNITS, QUADFORM, GUESS, MOVEDOT, MENUDEMO")] },
     ];
   });
 
