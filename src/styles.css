@@ -244,3 +244,13 @@ td .new { color: var(--muted); }
   .key:hover, .arr:hover { filter: brightness(1.07); }
   .mitems li:hover, .catalog li:hover, .tmenu li:hover { background: var(--accent-soft); }
 }
+
+/* ---------- About (2nd ON) ---------- */
+.about { display: flex; flex-direction: column; overflow: hidden; }
+.about-text { flex: 1; min-height: 0; overflow-y: auto; white-space: normal; font-size: 14.5px; line-height: 1.5; padding: 12px 14px; user-select: text; -webkit-user-select: text; }
+.about-text p { margin: 0 0 4px; }
+.about-text .ab-gap { height: .7em; margin: 0; }
+.about-text .ab-title { font-size: 26px; font-weight: 600; letter-spacing: .04em; color: var(--accent); margin: 0; }
+.about-text .ab-h { color: var(--accent); font-weight: 600; letter-spacing: .06em; font-size: 12.5px; margin-top: 2px; }
+.about-text .ab-dim { color: var(--muted); }
+.about-text a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }

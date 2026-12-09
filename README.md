@@ -52,6 +52,8 @@ and a web page.
     which opens the editor at that line
   - Import .8xp/.83p files (PRGM ▸ NEW); TI-84-only commands come in as `?` to edit. Sample programs are in PRGM ▸ NEW
 - CATALOG of every function and command
+- About screen (2nd ON): version, build and platform, credits and links, disclaimers and open-source notices.
+  The version comes from `package.json` and the build ID from the git commit, filled in when the app is built
 - A Bluetooth or desktop keyboard works too (type `sin(` and it becomes the SIN token)
 
 **Not yet**

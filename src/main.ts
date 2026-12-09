@@ -8,6 +8,7 @@ import { modeScreen, windowScreen, tblsetScreen, formatScreen, tvmScreen, solver
 import { installMenus } from "./ui/menus";
 import { RunScreen, ProgramEditor, NameScreen } from "./prgm/screens";
 import { installPrgm } from "./prgm/menus";
+import { About } from "./ui/about";
 import { Graph } from "./graph/graph";
 import { loadState } from "./ui/persist";
 import { S } from "./engine/calc";
@@ -35,7 +36,7 @@ installMenus(app, graph, mats, cat);
 const prgmEdit = new ProgramEditor(app);
 const prgmRun = new RunScreen(app, (name, line) => prgmEdit.edit(name, line));
 const prgmName = new NameScreen(app);
-[prgmEdit, prgmRun, prgmName].forEach(s => app.add(s));
+[prgmEdit, prgmRun, prgmName, new About(app)].forEach(s => app.add(s));
 installPrgm(app, prgmRun, prgmEdit, prgmName);
 home.runProgram = name => prgmRun.start(name);
 prgmRun.onFinish = (name, e) => home.addRun(name, e);
