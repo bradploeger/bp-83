@@ -1,5 +1,7 @@
 // Starter programs, written as TI-BASIC text (one statement per line).
+import { unitsProgram } from "./units";
 export const SAMPLES: Record<string, string> = {
+  UNITS: unitsProgram(),
   QUADFORM: `ClrHome
 Disp "AX²+BX+C=0"
 Prompt A,B,C

@@ -23,6 +23,12 @@ if (first) {
   S.fmt.grid = true; S.fmt.labels = true;
 }
 
+// built-in programs: installed once, so deleting one keeps it deleted (PRGM ▸ NEW ▸ Add sample programs restores it)
+import { unitsProgram } from "./prgm/units";
+if (!S.seeded.includes("UNITS")) {
+  if (!S.progs.UNITS) S.progs.UNITS = unitsProgram().split("\n").map(l => tokenize(l));
+  S.seeded.push("UNITS");
+}
 const app = new App(document.getElementById("app")!);
 const home = new Home(app);
 const graph = new Graph(app);
@@ -41,6 +47,7 @@ installPrgm(app, prgmRun, prgmEdit, prgmName);
 home.runProgram = name => prgmRun.start(name);
 prgmRun.onFinish = (name, e) => home.addRun(name, e);
 app.open("home");
+app.save();
 // on the toolbox website (not in the phone app) give a way back to the home page
 if (!(window as any).Capacitor?.isNativePlatform?.() && location.pathname.includes("/tools/")) {
   document.querySelector(".status")!.insertAdjacentHTML("afterbegin", `<a class="homelink" href="/" aria-label="Back to Brad's Toolbox" title="Brad's Toolbox">←</a>`);
