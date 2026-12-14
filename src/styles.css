@@ -255,3 +255,6 @@ td .new { color: var(--muted); }
 .about-text .ab-h { color: var(--accent); font-weight: 600; letter-spacing: .06em; font-size: 12.5px; margin-top: 2px; }
 .about-text .ab-dim { color: var(--muted); }
 .about-text a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.about-text .mf-h { margin-top: 14px; }
+.about-text .mf-list { margin: 0 0 8px; padding-left: 1.4em; }
+.about-text .mf-list li { margin: 0 0 6px; }

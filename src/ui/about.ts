@@ -18,7 +18,7 @@ function platform(): string {
 }
 
 /** one line of the About screen: plain text, a heading, a link, or a blank line */
-type L = { t: string; k?: "h" | "dim" | "title"; href?: string };
+type L = { t: string; k?: "h" | "dim" | "title"; href?: string; open?: string };
 const LINES = (): L[] => [
   { t: "BP-83", k: "title" },
   { t: "GRAPHING CALCULATOR", k: "dim" },
@@ -42,6 +42,10 @@ const LINES = (): L[] => [
   { t: "PRIVACY", k: "h" },
   { t: "Everything you enter stays on this device. No accounts, ads, analytics or tracking, and the calculator never sends data anywhere." },
   { t: "" },
+  { t: "WHY I BUILD THIS WAY", k: "h" },
+  { t: "I built BP-83 on one belief: your personal data is not a product. My manifesto explains why, in full. —Brad Ploeger" },
+  { t: "My manifesto  ›  read it here", open: "manifesto" },
+  { t: "" },
   { t: "OPEN SOURCE", k: "h" },
   { t: "math.js (Apache-2.0) · jStat (MIT)", k: "dim" },
   { t: "Capacitor (MIT) · Electron (MIT)", k: "dim" },
@@ -60,6 +64,10 @@ export class About implements Screen {
     this.el.innerHTML = `<div class="tgrid about-text" role="document" aria-label="About BP-83"></div><div class="tbar"><span class="tst">BP-83 ${esc(VERSION)}</span><button type="button" data-act="home" class="pri">Home</button></div>`;
     this.body = this.el.querySelector(".about-text")!;
     this.el.querySelector('[data-act="home"]')!.addEventListener("click", () => app.quit());
+    this.body.addEventListener("click", e => {
+      const link = (e.target as HTMLElement).closest<HTMLElement>("[data-open]");
+      if (link) { e.preventDefault(); app.open(link.dataset.open!); }
+    });
   }
   show() {
     // draw it like a program writing to the screen, one line at a time
@@ -91,6 +99,7 @@ export class About implements Screen {
 }
 function render(l: L): string {
   if (!l.t) return `<p class="ab-gap"></p>`;
+  if (l.open) return `<p><a href="#" data-open="${escA(l.open)}">${esc(l.t)}</a></p>`;
   if (l.href) return `<p><a href="${escA(l.href)}" target="_blank" rel="noopener">${esc(l.t)}</a></p>`;
   return `<p class="${l.k ? "ab-" + l.k : ""}">${esc(l.t)}</p>`;
 }
