@@ -87,9 +87,9 @@ export class App {
         <button type="button" class="arr down" data-key="DOWN" aria-label="Down">▼</button></div>`);
       const b = document.createElement("button");
       b.type = "button"; b.className = `key ${k.cls || ""}`; b.dataset.key = k.id;
-      b.innerHTML = `<span class="sl"><i class="s2">${esc(k.second || "")}</i><i class="sa">${esc(k.alpha || "")}</i></span><span class="kl">${esc(k.label)}</span>`;
-      b.setAttribute("aria-label", k.label);
+      this.keyEls.set(k.id, b);
       this.keypad.appendChild(b);
+      this.drawKey(b, k, "");
     }
     // fire on pointerdown for snappy keys; repeat arrows and DEL while held
     let rep: any = 0;
@@ -190,6 +190,26 @@ export class App {
 
   /* ---------- status ---------- */
   renderStatus() { (this.status.querySelector(".title") as HTMLElement).textContent = this.cur?.title ?? ""; this.renderMods(); }
+  keyEls = new Map<string, HTMLButtonElement>();
+  keyMode = "";
+  /**
+   * Draw a key's labels for the current mode. Normally: 2nd label top left, ALPHA label top right, key name below.
+   * After 2nd: the 2nd function becomes the key's name and the usual name moves, small, to the top left.
+   * After ALPHA: the letter becomes the name and the usual name moves, small, to the top right.
+   */
+  drawKey(b: HTMLElement, k: KeyDef, mode: "" | "2" | "a") {
+    const long = (s: string) => (s.length > 5 ? " long" : "");
+    let html: string, aria = k.label;
+    if (mode === "2" && k.second) {
+      html = `<span class="sl"><i class="sp">${esc(k.label)}</i></span><span class="kl k2${long(k.second)}">${esc(k.second)}</span>`; aria = k.second;
+    } else if (mode === "a" && k.alpha) {
+      html = `<span class="sl"><i class="sp sp-r">${esc(k.label)}</i></span><span class="kl ka${long(k.alpha)}">${esc(k.alpha)}</span>`;
+      aria = k.alpha === "␣" ? "space" : k.alpha;
+    } else {
+      html = `<span class="sl"><i class="s2">${esc(k.second || "")}</i><i class="sa">${esc(k.alpha || "")}</i></span><span class="kl">${esc(k.label)}</span>`;
+    }
+    b.innerHTML = html; b.setAttribute("aria-label", aria);
+  }
   renderMods() {
     const ind = [] as string[];
     if (this.second) ind.push(`<b class="i2">2nd</b>`);
@@ -199,6 +219,11 @@ export class App {
     (this.status.querySelector(".ind") as HTMLElement).innerHTML = ind.join("");
     this.keypad.classList.toggle("m2", this.second);
     this.keypad.classList.toggle("ma", this.alpha && !this.second);
+    const mode = this.second ? "2" : this.alpha ? "a" : "";
+    if (mode !== this.keyMode) {
+      this.keyMode = mode;
+      for (const k of KEYS) { const b = this.keyEls.get(k.id); if (b) this.drawKey(b, k, mode); }
+    }
   }
   toast(msg: string, ms = 2600) {
     this.toastEl.textContent = msg; this.toastEl.hidden = false;

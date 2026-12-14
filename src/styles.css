@@ -193,10 +193,18 @@ td .new { color: var(--muted); }
 .key.enter .sl { font-size: 7.5px; letter-spacing: -0.03em; } .key.enter .s2 { color: var(--panel); opacity: .8; } .key.enter .sa { color: var(--panel); opacity: .8; }
 .key.second .kl, .key.alpha .kl { font-size: clamp(12px, 3.6vw, 15px); }
 /* 2nd / ALPHA held: highlight the labels that will fire */
-.keypad.m2 .key .s2 { text-decoration: underline; text-underline-offset: 2px; }
-.keypad.m2 .key:not(.second) .kl { opacity: .45; }
-.keypad.ma .key .sa { text-decoration: underline; text-underline-offset: 2px; }
-.keypad.ma .key:not(.alpha) .kl { opacity: .45; }
+/* after 2nd or ALPHA, keys show what they'll do: that function as the name, the usual name small in a corner */
+.key .sp { font-style: normal; color: currentColor; opacity: .75; }
+.key .sp-r { margin-left: auto; }
+.key .kl.k2 { color: var(--k-second); }
+.key .kl.ka { color: var(--k-alpha); }
+.key.num .kl.k2, .key.op .kl.k2, .key.fn .kl.k2 { color: var(--l-second); }
+.key.num .kl.ka, .key.op .kl.ka, .key.fn .kl.ka { color: var(--l-alpha); }
+.key.enter .kl.k2, .key.enter .kl.ka { color: var(--panel); }
+.key.dark .kl.ka { color: #66d993; }   /* brighter green so letters read on the dark keys */
+.key.alpha .kl.k2 { color: #fff; }       /* A-LOCK on the green ALPHA key */
+.key .kl.long { font: 600 clamp(9px, 2.6vw, 11.5px) var(--font-ui); white-space: normal; text-align: center; line-height: 1.05; }
+.key.num .kl.ka, .key.num .kl.k2, .key.op .kl.ka, .key.op .kl.k2 { font-family: var(--font-ui); }
 .dpad { grid-column: 4 / 6; grid-row: 2 / 4; display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: 1fr 1fr 1fr; gap: 2px; place-self: stretch; }
 .arr { border: 0; background: var(--k-dark); color: var(--k-dark-ink); border-radius: 8px; font-size: 12px; cursor: pointer; touch-action: manipulation; box-shadow: 0 1.5px 0 rgba(0,0,0,.25); }
 .arr.up { grid-column: 2; grid-row: 1; } .arr.left { grid-column: 1; grid-row: 2; } .arr.right { grid-column: 3; grid-row: 2; } .arr.down { grid-column: 2; grid-row: 3; }
