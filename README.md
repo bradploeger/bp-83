@@ -136,3 +136,7 @@ electron/     the Windows desktop app; electron-builder.yml packages it, build/ 
 "TI-83" is a Texas Instruments trademark. Calling the app BP-83 and describing it as having "TI-83 style" keys
 is the usual way such apps are listed, but avoid TI logos or implying it's a TI product. Phones aren't allowed in
 exams that require a TI-83, so store text shouldn't suggest it's exam-approved.
+
+## Manifesto
+
+I build every project by the principles in my personal manifesto on privacy, freedom, transparency and authenticity. BP-83 keeps everything you enter on your device and sends nothing anywhere, and the app shows the full manifesto from its About screen (2nd, ON). Read the full text in [MANIFESTO.md](MANIFESTO.md) or at [bradploeger.com/manifesto](https://bradploeger.com/manifesto/).
