@@ -44,7 +44,7 @@ const LINES = (): L[] => [
   { t: "" },
   { t: "WHY I BUILD THIS WAY", k: "h" },
   { t: "I built BP-83 on one belief: your personal data is not a product. My manifesto explains why, in full. —Brad Ploeger" },
-  { t: "My manifesto  ›  read it here", open: "manifesto" },
+  { t: "My manifesto  ›  bradploeger.com/manifesto", href: "https://bradploeger.com/manifesto/" },
   { t: "" },
   { t: "OPEN SOURCE", k: "h" },
   { t: "math.js (Apache-2.0) · jStat (MIT)", k: "dim" },

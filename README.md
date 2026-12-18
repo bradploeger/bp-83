@@ -139,4 +139,4 @@ exams that require a TI-83, so store text shouldn't suggest it's exam-approved.
 
 ## Manifesto
 
-I build every project by the principles in my personal manifesto on privacy, freedom, transparency and authenticity. BP-83 keeps everything you enter on your device and sends nothing anywhere, and the app shows the full manifesto from its About screen (2nd, ON). Read the full text in [MANIFESTO.md](MANIFESTO.md) or at [bradploeger.com/manifesto](https://bradploeger.com/manifesto/).
+I build every project by the principles in my personal manifesto on privacy, freedom, transparency and authenticity. BP-83 keeps everything you enter on your device and sends nothing anywhere, and the About screen (2nd, ON) links to the manifesto. Read the full text at [bradploeger.com/manifesto](https://bradploeger.com/manifesto/).
